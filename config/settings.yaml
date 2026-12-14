@@ -1,0 +1,45 @@
+# ReconFlow Global Settings
+# Safe defaults: passive & conservative probing; active scanning disabled by default.
+
+defaults:
+  profile: "light"
+  results_dir: "results"
+  database_path: "results/reconflow.db"
+  passive_only_fallback: true
+
+rate_limits:
+  max_requests_per_second: 5.0
+  http_concurrency: 5
+  http_timeout_seconds: 10.0
+  dns_timeout_seconds: 5.0
+  subprocess_timeout_seconds: 300
+  max_retries: 2
+
+execution:
+  thread_pool_workers: 5
+  stop_on_http_429: true
+  stop_on_repeated_5xx: 5
+  enable_port_scanning: false
+  enable_os_detection: false
+  enable_screenshots: false
+
+logging:
+  level: "INFO"
+  json_log_file: "results/reconflow.jsonl"
+  scope_audit_file: "results/scope_audit.jsonl"
+  redact_secrets: true
+
+tools:
+  subfinder_path: "subfinder"
+  httpx_path: "httpx"
+  nmap_path: "nmap"
+  amass_path: "amass"
+  whatweb_path: "whatweb"
+
+screenshots:
+  viewport_width: 1280
+  viewport_height: 720
+  navigation_timeout_ms: 15000
+  full_page: false
+  executable_path: null
+

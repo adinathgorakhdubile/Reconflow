@@ -1,0 +1,40 @@
+# ReconFlow Example Program Scope Configuration
+# Copy this file to config/scope.yaml and adjust strictly to your authorized program policy.
+
+scope:
+  program: "Example Bug Bounty Program"
+  targets:
+    - domain: "example.com"
+      type: "wildcard"
+      allow: true
+      include_apex: true
+    - domain: "portal.partner-example.org"
+      type: "exact"
+      allow: true
+
+  exclusions:
+    - hostname: "support.example.com"
+      type: "exact"
+      allow: false
+    - hostname: "internal.example.com"
+      type: "wildcard"
+      allow: false
+
+  network_scanning:
+    enabled: false
+    authorized_cidrs: []
+    allowed_ports: []
+    allow_udp: false
+    allow_os_detection: false
+
+  restrictions:
+    max_requests_per_second: 5.0
+    follow_out_of_scope_redirects: false
+    scan_third_party_infrastructure: false
+    allowed_protocols:
+      - "http"
+      - "https"
+    allowed_ports:
+      - 80
+      - 443
+

@@ -1,0 +1,60 @@
+# ReconFlow Execution Profiles
+# Note: Profiles control which workflow stages are requested.
+# A profile NEVER overrides scope rules or network_scanning authorization.
+
+profiles:
+  passive:
+    description: "Passive subdomain enumeration, deduplication, and passive DNS enrichment only."
+    subdomain_enum: true
+    dns_resolution: false
+    wildcard_detection: false
+    http_probing: false
+    technology_fingerprinting: false
+    screenshots: false
+    network_scanning: false
+    os_detection: false
+
+  light:
+    description: "Passive discovery, DNS validation, wildcard detection, and conservative HTTP probing."
+    subdomain_enum: true
+    dns_resolution: true
+    wildcard_detection: true
+    http_probing: true
+    technology_fingerprinting: true
+    screenshots: false
+    network_scanning: false
+    os_detection: false
+
+  visual:
+    description: "Scope-validated HTTP metadata collection, technology fingerprinting, and screenshots."
+    subdomain_enum: false
+    dns_resolution: true
+    wildcard_detection: false
+    http_probing: true
+    technology_fingerprinting: true
+    screenshots: true
+    network_scanning: false
+    os_detection: false
+
+  network:
+    description: "Authorized TCP port discovery and service detection for explicitly approved IPs only."
+    subdomain_enum: false
+    dns_resolution: true
+    wildcard_detection: false
+    http_probing: false
+    technology_fingerprinting: false
+    screenshots: false
+    network_scanning: true
+    os_detection: false
+
+  full:
+    description: "Combines permitted modules while still respecting every scope and network authorization."
+    subdomain_enum: true
+    dns_resolution: true
+    wildcard_detection: true
+    http_probing: true
+    technology_fingerprinting: true
+    screenshots: true
+    network_scanning: true
+    os_detection: false
+

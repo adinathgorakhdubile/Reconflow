@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ReconFlow Report — {{ summary.program }} ({{ summary.session_id }})</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-alt: #0b1220;
+      --border: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --bad: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; padding: 24px;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg); color: var(--text); line-height: 1.5;
+    }
+    h1, h2, h3 { margin: 0 0 12px; color: #f8fafc; }
+    h1 { font-size: 1.65rem; }
+    h2 { font-size: 1.2rem; margin-top: 28px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+    .meta { color: var(--muted); font-size: 0.9rem; margin-bottom: 18px; }
+    .notice {
+      background: #172554; border: 1px solid #1d4ed8; border-radius: 8px;
+      padding: 12px 16px; margin-bottom: 20px; font-size: 0.9rem;
+    }
+    .grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px; margin-bottom: 20px;
+    }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 8px; padding: 14px;
+    }
+    .card .label { color: var(--muted); font-size: 0.8rem; text-transform: uppercase; }
+    .card .value { font-size: 1.5rem; font-weight: 700; margin-top: 4px; color: var(--accent); }
+    table {
+      width: 100%; border-collapse: collapse; margin-top: 10px;
+      background: var(--surface); border: 1px solid var(--border); font-size: 0.88rem;
+    }
+    th, td {
+      padding: 8px 10px; border-bottom: 1px solid var(--border);
+      text-align: left; vertical-align: top; word-break: break-word;
+    }
+    th { background: var(--surface-alt); color: #cbd5e1; font-weight: 600; }
+    .badge {
+      display: inline-block; padding: 2px 8px; border-radius: 999px;
+      font-size: 0.75rem; font-weight: 600;
+    }
+    .badge-ok { background: rgba(34, 197, 94, 0.18); color: #86efac; }
+    .badge-warn { background: rgba(245, 158, 11, 0.18); color: #fcd34d; }
+    .badge-bad { background: rgba(239, 68, 68, 0.18); color: #fca5a5; }
+    .badge-info { background: rgba(56, 189, 248, 0.18); color: #7dd3fc; }
+    .bar-track {
+      width: 100%; height: 10px; background: var(--surface-alt);
+      border-radius: 4px; overflow: hidden;
+    }
+    .bar-fill { height: 100%; background: var(--accent); }
+    .gallery {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px; margin-top: 12px;
+    }
+    .shot-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 8px; padding: 10px;
+    }
+    .shot-card img {
+      width: 100%; height: 160px; object-fit: cover;
+      border-radius: 4px; border: 1px solid var(--border); background: #020617;
+    }
+    code { background: var(--surface-alt); padding: 1px 5px; border-radius: 4px; font-size: 0.85em; }
+    .empty { color: var(--muted); font-style: italic; margin: 8px 0; }
+  </style>
+</head>
+<body>
+  <h1>ReconFlow Reconnaissance Report</h1>
+  <div class="meta">
+    Program: <strong>{{ summary.program }}</strong> |
+    Target: <code>{{ summary.target_domain }}</code> |
+    Session: <code>{{ summary.session_id }}</code> |
+    Profile: <code>{{ summary.profile }}</code> |
+    Status: <strong>{{ summary.status }}</strong> |
+    Started: {{ summary.started_at }}
+  </div>
+
+  <div class="notice">
+    <strong>Verification Notice:</strong> ReconFlow separates <em>verified observations</em>
+    (DNS resolutions, HTTP responses, captured screenshots, observed open ports) from
+    <em>unverified indicators</em> (wildcard uncertainty, dangling CNAME indicators) and never classifies
+    technology fingerprints or open ports as confirmed vulnerabilities.
+  </div>
+
+  <h2>1. Executive Summary</h2>
+  <div class="grid">
+    <div class="card"><div class="label">In-Scope Subdomains</div><div class="value">{{ summary.subdomains_in_scope }}</div></div>
+    <div class="card"><div class="label">Live HTTP Endpoints</div><div class="value">{{ summary.live_http_count }}</div></div>
+    <div class="card"><div class="label">Technologies Observed</div><div class="value">{{ summary.technologies_total }}</div></div>
+    <div class="card"><div class="label">Screenshots Captured</div><div class="value">{{ summary.screenshots_captured }}</div></div>
+    <div class="card"><div class="label">Third-Party Deps</div><div class="value">{{ summary.third_party_count }}</div></div>
+    <div class="card"><div class="label">Open Ports ({{ summary.nmap_ports_count }} scanned)</div><div class="value">{{ summary.nmap_open_ports_count }}</div></div>
+    <div class="card"><div class="label">Unverified Indicators</div><div class="value">{{ summary.unverified_indicators_count }}</div></div>
+    <div class="card"><div class="label">Errors / Warnings</div><div class="value">{{ summary.errors_count }}</div></div>
+  </div>
+
+  <h2>2. Scope Summary</h2>
+  <div class="card">
+    <p><strong>Targets:</strong>
+      {% if scope.targets %}
+        {% for t in scope.targets %}
+          <code>{{ t.domain }} ({{ t.type }})</code>{% if not loop.last %}, {% endif %}
+        {% endfor %}
+      {% else %}None recorded{% endif %}
+    </p>
+    <p><strong>Exclusions:</strong>
+      {% if scope.exclusions %}
+        {% for e in scope.exclusions %}
+          <code>{{ e.hostname }} ({{ e.type }})</code>{% if not loop.last %}, {% endif %}
+        {% endfor %}
+      {% else %}None{% endif %}
+    </p>
+    <p><strong>Network Scanning Enabled:</strong>
+      <code>{{ scope.network_scanning.enabled if scope.network_scanning else False }}</code> |
+      <strong>Follow Out-of-Scope Redirects:</strong>
+      <code>{{ scope.restrictions.follow_out_of_scope_redirects if scope.restrictions else False }}</code> |
+      <strong>Scan Third-Party Infra:</strong>
+      <code>{{ scope.restrictions.scan_third_party_infrastructure if scope.restrictions else False }}</code>
+    </p>
+  </div>
+
+  <h2>3. Discovered Subdomains</h2>
+  {% if subdomains %}
+  <table>
+    <thead><tr><th>Hostname</th><th>Root Domain</th><th>Sources</th><th>Scope Status</th><th>Allowed</th></tr></thead>
+    <tbody>
+      {% for s in subdomains %}
+      <tr>
+        <td><code>{{ s.hostname }}</code></td>
+        <td>{{ s.root_domain }}</td>
+        <td>{{ s.discovery_sources | join(", ") }}</td>
+        <td><span class="badge {% if s.allowed %}badge-ok{% else %}badge-bad{% endif %}">{{ s.scope_status }}</span></td>
+        <td>{{ s.allowed }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p class="empty">No subdomains recorded in this session.</p>{% endif %}
+
+  <h2>4. DNS Intelligence</h2>
+  {% if dns_records %}
+  <table>
+    <thead><tr><th>Hostname</th><th>Status</th><th>Type</th><th>Value</th><th>TTL</th><th>Wildcard</th><th>Classification</th></tr></thead>
+    <tbody>
+      {% for d in dns_records %}
+      <tr>
+        <td><code>{{ d.hostname }}</code></td>
+        <td>{{ d.resolution_status }}</td>
+        <td><code>{{ d.record_type }}</code></td>
+        <td><code>{{ d.record_value }}</code></td>
+        <td>{{ d.ttl if d.ttl is not none else "-" }}</td>
+        <td>
+          {% if d.wildcard_status in ["wildcard_suspected", "wildcard_uncertain"] %}
+            <span class="badge badge-warn">{{ d.wildcard_status }}</span>
+          {% else %}
+            {{ d.wildcard_status }}
+          {% endif %}
+        </td>
+        <td>{{ d.classification }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p class="empty">No DNS records recorded in this session.</p>{% endif %}
+
+  <h2>5. Live Hosts (HTTP Endpoints)</h2>
+  {% if http_endpoints %}
+  <table>
+    <thead><tr><th>URL</th><th>Status</th><th>Title</th><th>Server</th><th>Final URL</th><th>DNS Exists</th><th>Classification</th></tr></thead>
+    <tbody>
+      {% for h in http_endpoints %}
+      <tr>
+        <td><code>{{ h.url }}</code></td>
+        <td>
+          {% if h.http_available %}
+            <span class="badge badge-ok">{{ h.http_status }}</span>
+          {% else %}
+            <span class="badge badge-warn">unreachable</span>
+          {% endif %}
+        </td>
+        <td>{{ h.title or "-" }}</td>
+        <td>{{ h.web_server or "-" }}</td>
+        <td><code>{{ h.final_url or "-" }}</code></td>
+        <td>{{ h.dns_exists if h.dns_exists is not none else "-" }}</td>
+        <td>{{ h.classification }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p class="empty">No HTTP endpoints probed in this session.</p>{% endif %}
+
+  <h2>6. HTTP Status Distribution</h2>
+  {% if http_status_distribution %}
+  <table>
+    <thead><tr><th>HTTP Status</th><th>Count</th><th>Share</th><th>Distribution</th></tr></thead>
+    <tbody>
+      {% for row in http_status_distribution %}
+      <tr>
+        <td><code>{{ row.label }}</code></td>
+        <td>{{ row.count }}</td>
+        <td>{{ row.percent }}%</td>
+        <td style="width: 45%;"><div class="bar-track"><div class="bar-fill" style="width: {{ row.percent }}%;"></div></div></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p class="empty">No HTTP status data available.</p>{% endif %}
+
+  <h2>7. Technology Distribution (Passive Observations — Not Vulnerabilities)</h2>
+  {% if technology_distribution %}
+  <table>
+    <thead><tr><th>Technology</th><th>Category</th><th>Occurrences</th><th>Share</th><th>Distribution</th></tr></thead>
+    <tbody>
+      {% for t in technology_distribution %}
+      <tr>
+        <td><strong>{{ t.name }}</strong></td>
+        <td><code>{{ t.category }}</code></td>
+        <td>{{ t.count }}</td>
+        <td>{{ t.percent }}%</td>
+        <td style="width: 40%;"><div class="bar-track"><div class="bar-fill" style="width: {{ t.percent }}%;"></div></div></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p class="empty">No technologies detected in this session.</p>{% endif %}
+
+  <h2>8. Screenshot Gallery</h2>
+  {% if screenshots %}
+  <div class="gallery">
+    {% for sc in screenshots %}
+    <div class="shot-card">
+      {% if sc.relative_href %}
+        <a href="{{ sc.relative_href }}"><img src="{{ sc.relative_href }}" alt="Screenshot of {{ sc.hostname }}" /></a>
+      {% endif %}
+      <div><strong>{{ sc.hostname }}</strong> <span class="badge {% if sc.capture_status == 'captured' %}badge-ok{% else %}badge-warn{% endif %}">{{ sc.capture_status }}</span></div>
+      <div class="meta">URL: <code>{{ sc.url }}</code> | HTTP: {{ sc.http_status if sc.http_status is not none else "-" }}</div>
+      {% if sc.error %}<div class="meta">Note: {{ sc.error }}</div>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}<p class="empty">No screenshots captured in this session.</p>{% endif %}
+
+  <h2>9. Third-Party Dependencies &amp; Unverified Indicators</h2>
+  {% if third_party_dependencies or unverified_indicators.dangling_dns or unverified_indicators.wildcard_associated %}
+    {% if third_party_dependencies %}
+    <table>
+      <thead><tr><th>Hostname</th><th>Provider</th><th>CNAME Target</th><th>Unverified Dangling Indicator</th></tr></thead>
+      <tbody>
+        {% for tp in third_party_dependencies %}
+        <tr>
+          <td><code>{{ tp.hostname }}</code></td>
+          <td>{{ tp.provider }}</td>
+          <td><code>{{ tp.record_value }}</code></td>
+          <td>
+            {% if tp.dangling_indicator %}
+              <span class="badge badge-warn">Unverified Indicator — Manual Review</span>
+            {% else %}
+              <span class="badge badge-info">Active Dependency</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% endif %}
+    {% if unverified_indicators.dangling_dns %}
+    <h3>Unverified Dangling DNS Indicators</h3>
+    <table>
+      <thead><tr><th>Hostname</th><th>Provider</th><th>Target</th><th>Note</th></tr></thead>
+      <tbody>
+        {% for d in unverified_indicators.dangling_dns %}
+        <tr>
+          <td><code>{{ d.hostname }}</code></td>
+          <td>{{ d.provider }}</td>
+          <td><code>{{ d.target }}</code></td>
+          <td><span class="badge badge-warn">{{ d.note }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% endif %}
+    {% if unverified_indicators.wildcard_associated %}
+    <h3>Wildcard-Associated Hostnames (Unverified Uncertainty Classification)</h3>
+    <table>
+      <thead><tr><th>Hostname</th><th>Wildcard Status</th><th>Classification</th></tr></thead>
+      <tbody>
+        {% for w in unverified_indicators.wildcard_associated %}
+        <tr>
+          <td><code>{{ w.hostname }}</code></td>
+          <td><span class="badge badge-warn">{{ w.wildcard_status }}</span></td>
+          <td>{{ w.classification }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% endif %}
+  {% else %}<p class="empty">No third-party dependencies or unverified indicators recorded.</p>{% endif %}
+
+  <h2>10. Network Scan Results (Observations Only — Not Vulnerabilities)</h2>
+  {% if nmap_results %}
+  <table>
+    <thead><tr><th>IP Address</th><th>Hostname</th><th>Port/Proto</th><th>State</th><th>Service / Product / Version</th><th>OS Detection</th></tr></thead>
+    <tbody>
+      {% for n in nmap_results %}
+      <tr>
+        <td><code>{{ n.ip_address }}</code></td>
+        <td>{{ n.hostname or "-" }}</td>
+        <td><code>{{ n.port }}/{{ n.protocol }}</code></td>
+        <td>{{ n.port_state or n.host_state }}</td>
+        <td>{{ n.service_name or "-" }} {{ n.product or "" }} {{ n.version or "" }}</td>
+        <td>{{ n.os_name or "unknown" }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p class="empty">No authorized network scans executed in this session.</p>{% endif %}
+
+  <h2>11. Newly Discovered Assets (vs Baseline: {{ summary.baseline_session_id or "None" }})</h2>
+  {% if newly_discovered_assets %}
+  <table>
+    <thead><tr><th>Asset Type</th><th>Asset Key</th><th>Observed Value</th></tr></thead>
+    <tbody>
+      {% for ch in newly_discovered_assets %}
+      <tr>
+        <td><code>{{ ch.asset_type }}</code></td>
+        <td><code>{{ ch.asset_key }}</code></td>
+        <td><code>{{ ch.new_value }}</code></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p class="empty">No newly discovered assets compared to baseline.</p>{% endif %}
+
+  <h2>12. Removed or Changed Assets</h2>
+  {% if removed_or_changed_assets %}
+  <table>
+    <thead><tr><th>Change</th><th>Asset Type</th><th>Asset Key</th><th>Old Value</th><th>New Value</th></tr></thead>
+    <tbody>
+      {% for ch in removed_or_changed_assets %}
+      <tr>
+        <td><span class="badge {% if ch.change_type == 'removed' %}badge-bad{% else %}badge-warn{% endif %}">{{ ch.change_type }}</span></td>
+        <td><code>{{ ch.asset_type }}</code></td>
+        <td><code>{{ ch.asset_key }}</code></td>
+        <td><code>{{ ch.old_value }}</code></td>
+        <td><code>{{ ch.new_value }}</code></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p class="empty">No removed or changed assets compared to baseline.</p>{% endif %}
+
+  <h2>13. Errors and Warnings</h2>
+  {% if errors %}
+  <table>
+    <thead><tr><th>Severity</th><th>Module</th><th>Message</th><th>Timestamp</th></tr></thead>
+    <tbody>
+      {% for e in errors %}
+      <tr>
+        <td><span class="badge {% if e.severity == 'warning' %}badge-warn{% else %}badge-bad{% endif %}">{{ e.severity }}</span></td>
+        <td><code>{{ e.module_name }}</code></td>
+        <td>{{ e.message }}</td>
+        <td>{{ e.created_at }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p class="empty">No errors or warnings recorded.</p>{% endif %}
+</body>
+</html>
+

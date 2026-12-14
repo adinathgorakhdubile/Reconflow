@@ -1,0 +1,16 @@
+typer>=0.15.0
+rich>=13.0.0
+pydantic>=2.10.0
+PyYAML>=6.0.0
+SQLAlchemy>=2.0.0
+httpx>=0.28.0
+dnspython>=2.7.0
+Jinja2>=3.1.0
+defusedxml>=0.7.1
+# Optional / Phase-specific:
+# playwright>=1.49.0
+# pandas>=2.2.0
+# Dev / Test:
+pytest>=8.0.0
+pytest-mock>=3.14.0
+
